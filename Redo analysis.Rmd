@@ -15,10 +15,7 @@ knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 
 # Why I wanted to look at this
 
-The biggest reason I wanted to study the internet gender gap is my personal connection to Afghanistan, where schools are completely banned for girls and the internet is the only hope they have to continue their education and bring some change to their lives. Since the day I left Afghanistan, I have always been in search of a way to help Afghan girls through online education. I am hoping these results show that the internet can change people’s lives, and women’s especially.
-       
-
-
+The biggest reason I wanted to study the internet gender gap is my personal connection to Afghanistan, where schools are completely banned for girls and the internet is the only hope they have to continue their education and bring some change to their lives. Since the day I left Afghanistan, I have always been in search of a way to help Afghan girls through online education. I am hoping these results show that the internet can change people's lives, and women's especially.
 
 # My question
 
@@ -35,9 +32,6 @@ I look at three outcomes:
 Everything below is a comparison between countries at one point in time. I
 cannot say anything about cause and effect, and I do not try to.
 
-
-
-
 # Loading the data
 
 ```{r load}
@@ -50,9 +44,11 @@ dim(data)
 
 89 countries, 13 columns. That matches what `01_join_and_clean.Rmd` produced.
 
-I built two measures of the gap. gap_diff is men's internet use minus women's, measured in percentage points — a positive number means men are further online. gap_ratio is women's use divided by men's, where 1.0 means equal and below 1.0 means women are behind. I use gap_diff as my main measure and keep the ratio as a second way of looking at the same thing.
-
-
+I built two measures of the gap. `gap_diff` is men's internet use minus women's,
+measured in percentage points — a positive number means men are further online.
+`gap_ratio` is women's use divided by men's, where 1.0 means equal and below 1.0
+means women are behind. I use `gap_diff` as my main measure and keep the ratio as
+a second way of looking at the same thing.
 
 ## What is in the dataset
 
@@ -87,17 +83,23 @@ in secondary school divided by the number of girls of secondary school age, so
 it can go above 100 percent when students are older or younger than the usual
 age for their grade, or are repeating a year. My maximum is 116.87, which is why.
 
-
 ```{r peek}
 data %>%
   select(country, internet_women, internet_men, gap_diff, flfp) %>%
   head(5)
 ```
-Looking at the first row. Albania’s figures are 86.68 for women and 78.64 for men, and the gap_diff column reads −8.04.
 
-I can check that by hand. I defined the gap as men’s internet use minus women’s, so for Albania that is 78.64 minus 86.68, which comes to −8.04. That is exactly what the column says, so the calculation I wrote in 01_join_and_clean.Rmd is doing what I intended it to do.
+Looking at the first row. Albania's figures are 86.68 for women and 78.64 for
+men, and the `gap_diff` column reads −8.04.
 
-The minus sign is what telling the story. Because I subtracted women from men rather than the other way round, a negative number means women are the ones further online. In Albania almost 87 percent of women use the internet against about 79 percent of men, so women are ahead by just over eight percentage points. Four of these first five countries have a negative gap, which is not typical of my sample, these are simply the first five in alphabetical order, and I am not going to read anything into them.
+
+The minus sign is what tells the story. Because I subtracted women from men
+rather than the other way round, a negative number means women are the ones
+further online. In Albania almost 87 percent of women use the internet against
+about 79 percent of men, so women are ahead by just over eight percentage
+points. Four of these first five countries have a negative gap, which is not
+typical of my sample, these are simply the first five in alphabetical order, and
+I am not going to read anything into them.
 
 # Basic summary statistics
 
@@ -121,7 +123,6 @@ values are pulling the average up.
 Female labour force participation runs from 11 percent to 83 percent, a huge
 spread for countries that are all classified as developing.
 
-
 # Checking for missing values
 
 Some countries are missing some variables. I need to know how many before I fit
@@ -136,33 +137,40 @@ Three variables have gaps: female secondary enrollment is missing for 15
 countries, the Gender Inequality Index for 2, and GDP per capita for 1.
 
 Enrollment is my weakest variable. Any model using it will have 74 countries
-instead of 89. 
+instead of 89.
+
 ```{r missing-who}
 data %>%
   filter(is.na(sec_enroll_fem_gross)) %>%
   select(country)
 ```
 
-This chunk tells me which countries have no female secondary enrollment figure, so I can judge whether losing them matters. Ten of the 15 sit below my sample’s median GDP per capita, but five do not, China, Gabon, Iraq, Libya and Tunisia.
+This chunk tells me which countries have no female secondary enrollment figure,
+so I can judge whether losing them matters. Ten of the 15 sit below my sample's
+median GDP per capita, but five do not: China, Gabon, Iraq, Libya and Tunisia.
 
-```{r}
+```{r missing-gap}
 data %>%
   filter(is.na(sec_enroll_fem_gross)) %>%
   summarise(mean_gap = mean(gap_diff))
 ```
 
-I am curious here to know how much missing this data will effect the result: 
+I am curious here to know how much missing this data will affect the result.
+
+`filter()` keeps only the 15 rows with no enrollment figure, then `summarise()`
+collapses those 15 rows down to a single number, their average gap.
 
 8.23 is the average gap among the 15 countries that have no enrollment figure.
 
 6.06 is the average gap among all 89 countries.
 
 8.23 is bigger than 6.06. So the missing countries have wider gaps than typical.
-Since I don't have the data for the secondary enrollment of these countries, it is not checkable for me so I will stop Assuming.
+Since I do not have the secondary enrollment data for these countries, it is not
+checkable for me, so I will stop assuming.
 
 ## Each variable on its own
 
-The summaries above give me numbers. A histogram shows me shape — whether a
+The summaries above give me numbers. A histogram shows me shape, whether a
 variable is bunched at one end, spread evenly, or has a long tail. I look at
 each one separately before putting any of them into a model.
 
@@ -237,6 +245,12 @@ show why I logged it. In raw dollars the countries pile up on the left with a
 long tail of richer ones stretching right. Logged, they spread out roughly
 evenly. That is the transformation doing its job.
 
+Of all my variables, only `gap_diff` and `gdp_pc_ppp` are right-skewed. I logged
+`gdp_pc_ppp` and it worked. I cannot log `gap_diff`, because 21 of my 89
+countries have a gap of zero or below and the log of a negative number does not
+exist. So `gap_diff` stays as it is, and I keep its long right tail in mind when
+I look at the diagnostics later.
+
 ### The two controls
 
 ```{r hist-controls}
@@ -245,7 +259,6 @@ ggplot(data, aes(x = urban_pct)) +
   labs(title = "Urban population", x = "Percent of total", y = "Countries") +
   theme_minimal()
 
-
 ggplot(data, aes(x = gender_inequality_index)) +
   geom_histogram(bins = 20, fill = "steelblue", colour = "white") +
   labs(title = "Gender Inequality Index",
@@ -253,66 +266,220 @@ ggplot(data, aes(x = gender_inequality_index)) +
   theme_minimal()
 ```
 
+Urban population is spread fairly evenly across the whole range, from Malawi at
+17 percent to Jordan at 93 percent. That is what I want in a control variable —
+it varies a lot, so it has something to explain.
 
+The Gender Inequality Index runs from 0.107 in Albania to 0.677 in Nigeria, with
+a mean of 0.42. Higher means more unequal.
 
+**A note on why the Gender Inequality Index is in my data but not in my models.**
+The UNDP builds the GII from five indicators across three dimensions:
+reproductive health (maternal mortality and adolescent births), empowerment
+(parliamentary seats and secondary education, each by sex), and the labour market
+(labour force participation, by sex). Two of those five are my own outcomes.
+Female labour force participation is a component of the GII, and so is secondary
+education by sex. If I used the GII as a control I would be controlling for my
+own outcome variable, which would make the result meaningless. So I downloaded it,
+I report its distribution here, and I use it only once — as a robustness check
+further down, where I say clearly what the problem with it is.
 
-### Prediction: 
+# What I am predicting, and what I am predicting it with
 
+The thing I am predicting is the **outcome**. It goes on the left of the `~` in
+R, and on the vertical axis in a plot. I have three outcomes: logged GDP per
+capita, female labour force participation, and female secondary enrollment.
 
-The thing I am predicting is the outcome. That goes on the left of the ~ in R, and on the vertical axis in a plot. I have three of them: logged GDP per capita, female labour force participation, and female secondary enrollment.
-
-The thing I am predicting with is the internet gender gap. That goes on the right of the ~, and on the horizontal axis.
-
-
-```{r}
-
-lm(flfp ~ gap_diff, data = data)
+The thing I am predicting with is the **internet gender gap**. It goes on the
+right of the `~`, and on the horizontal axis.
 
 ```
-*Fitting the models, One predictor at a time*
+       flfp      ~      gap_diff
+        |                  |
+   what I want        what I am
+   to predict        predicting it from
+        |                  |
+   outcome (Y)        predictor (X)
+   goes LEFT          goes RIGHT
+```
 
-**Logged GDP per capita**
 
-```{r}
+```{r formula-demo}
+lm(flfp ~ gap_diff, data = data)
+```
+
+# Looking at each predictor before fitting anything
+
+If I am going to put four predictors into a model, I should look at all four
+first. A scatterplot is how I check whether a straight line is even the right
+shape for the relationship.
+
+I build the modelling sample once here, so that every model below uses exactly
+the same countries and the numbers are comparable to each other.
+
+```{r model-data}
+model_data <- data %>%
+  filter(!is.na(flfp),
+         !is.na(gap_diff),
+         !is.na(internet_total),
+         !is.na(urban_pct),
+         !is.na(log_gdp))
+
+nrow(model_data)
+```
+
+This gives 88 countries, not 89. Venezuela drops out because it has no GDP
+figure, so it has no `log_gdp` either. My simple `flfp` model further up uses all
+89, so the two are not quite comparable, and I say so again where the numbers
+differ.
+
+```{r scatter-gap}
+ggplot(model_data, aes(x = gap_diff, y = flfp)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(title = "Female labour force participation and the internet gender gap",
+       x = "Internet gap, men minus women (percentage points)",
+       y = "Female labour force participation (%)") +
+  theme_minimal()
+```
+
+
+The line here is nearly flat, which is the puzzle of this whole project: on its
+own, the gap barely tracks participation at all.
+
+```{r scatter-internet}
+ggplot(model_data, aes(x = internet_total, y = flfp)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Internet users, whole population (%)",
+       y = "Female labour force participation (%)") +
+  theme_minimal()
+```
+
+This one slopes down, and fairly clearly. Countries where more people are online
+have lower female labour force participation. That looks backwards until I
+remember that the poorest countries in my sample have very high measured
+participation, because subsistence agriculture counts as being in the labour
+force.
+
+```{r scatter-gdp}
+ggplot(model_data, aes(x = log_gdp, y = flfp)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Logged GDP per capita",
+       y = "Female labour force participation (%)") +
+  theme_minimal()
+```
+
+```{r scatter-urban}
+ggplot(model_data, aes(x = urban_pct, y = flfp)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE) +
+  labs(x = "Urban population (%)",
+       y = "Female labour force participation (%)") +
+  theme_minimal()
+```
+
+
+# Fitting the models, one predictor at a time
+
+## Logged GDP per capita
+
+```{r model-gdp}
 model_gdp <- lm(log_gdp ~ gap_diff, data = data)
 summary(model_gdp)
 confint(model_gdp)
 ```
-The slope is −0.039, p = 0.0001, interval from −0.059 to −0.020. The interval does not contain zero.
-
-Because the outcome is logged, that slope means about 4 percent lower GDP per capita for each extra percentage point of gap.
 
 
+The slope is −0.039, p = 0.0001, interval from −0.059 to −0.020. The interval
+does not contain zero.
 
+Because the outcome is logged, that slope means about 4 percent lower GDP per
+capita for each extra percentage point of gap.
 
-**Female labour force participation**
-```{r}
+## Female labour force participation
+
+```{r model-flfp}
 model_flfp <- lm(flfp ~ gap_diff, data = data)
 summary(model_flfp)
 confint(model_flfp)
-
-
 ```
-The slope is −0.094, p = 0.66, interval from −0.51 to 0.32. That interval contains zero comfortably, so I cannot distinguish this slope from nothing at all.
 
-**Multiple Regression**
+The slope is −0.094, p = 0.66, interval from −0.51 to 0.32. That interval
+contains zero comfortably, so I cannot distinguish this slope from nothing at all.
 
-```{r Multiple-regression-_1}
+Adjusted R² here is −0.009. A negative adjusted R² means this model is very
+slightly worse than no model at all, the gap on its own tells me essentially
+nothing about participation.
+
+## Female secondary enrollment
+
+```{r model-enroll}
 model_enroll <- lm(sec_enroll_fem_gross ~ gap_diff, data = data)
 summary(model_enroll)
 confint(model_enroll)
-
 ```
-The slope is −1.21, p = 0.0001, interval from −1.81 to −0.61. A one point wider gap goes with about 1.2 percentage points lower enrollment.
+
+The slope is −1.21, p = 0.0001, interval from −1.81 to −0.61. A one point wider
+gap goes with about 1.2 percentage points lower enrollment.
 
 This model uses 74 countries, not 89, because of the missing enrollment figures.
 
-```{r multiple-regression_2}
 
+# Adding controls
+
+A worry about all three models above: countries with a small internet gender gap
+also tend to be countries where lots of people are online in general, and where
+people are richer and more urban. So a slope on `gap_diff` on its own might just
+be picking up development.
+
+
+```{r model-gdp2}
 model_gdp2 <- lm(log_gdp ~ gap_diff + internet_total + urban_pct, data = data)
 summary(model_gdp2)
-
 ```
-The gap's slope goes to 0.005, p = 0.37. Indistinguishable from zero. Overall internet use absorbed the whole relationship, so that result was about development, not gender.
 
+The gap's slope goes to 0.005, p = 0.37. Indistinguishable from zero. Overall
+internet use absorbed the whole relationship, so that result was about
+development, not gender.
+
+```{r model-flfp2}
+model_flfp2 <- lm(flfp ~ gap_diff + internet_total + urban_pct, data = data)
+summary(model_flfp2)
+confint(model_flfp2)
+```
+
+This is the result the whole project turns on. The slope on `gap_diff` is
+**−0.653, p = 0.004**, with an interval from −1.091 to −0.216 that does not
+contain zero. Adjusted R² is 0.199.
+
+A slope that was indistinguishable from zero on its own becomes clearly negative
+once overall internet use is held constant. Comparing two countries where the
+same share of the population is online, the one with the wider gender gap has
+lower female labour force participation, about two thirds of a percentage point
+lower for each percentage point of gap.
+
+The reason the raw relationship was flat is that two opposing things were
+cancelling out. Wider gaps go with *less* total internet use (correlation
+−0.50), and less total internet use goes with *higher* measured participation
+(correlation −0.37, in the other direction). Those two paths pulled against each
+other and the raw correlation between gap and participation came out at −0.047,
+essentially nothing. Separating them is what the control does.
+
+So the finding is not "more women online means more women working." It is that
+the **distance** between women and men is what tracks participation, not the
+level.
+
+```{r model-enroll2}
+model_enroll2 <- lm(sec_enroll_fem_gross ~ gap_diff + internet_total + urban_pct,
+                    data = data)
+summary(model_enroll2)
+```
+
+The gap's slope goes to −0.162, p = 0.52. Like GDP, this one was about
+development rather than gender once overall internet use is accounted for.
+the gap matters for one of my three outcomes and not the other two, and the one it matters for is the one most directly about women's own economic lives. 
+
+# Adjusted R², and why I use it instead of R²
 
