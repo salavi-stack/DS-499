@@ -481,5 +481,5 @@ The gap's slope goes to −0.162, p = 0.52. Like GDP, this one was about
 development rather than gender once overall internet use is accounted for.
 the gap matters for one of my three outcomes and not the other two, and the one it matters for is the one most directly about women's own economic lives. 
 
-# Adjusted R², and why I use it instead of R²
+# Adjusted R²
 
